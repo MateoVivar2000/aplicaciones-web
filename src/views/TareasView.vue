@@ -1,6 +1,7 @@
 <script setup>
 import { ref, onMounted } from 'vue'
 import { useTareas } from '@/composables/useTareas'
+import { useOnline } from '@/composables/useOnline'
 import TareaForm from '@/components/TareaForm.vue'
 import TareaCard from '@/components/TareaCard.vue'
 import StateMessage from '@/components/StateMessage.vue'
@@ -11,6 +12,7 @@ const {
 } = useTareas()
 
 const tareaEditando = ref(null)
+const { enLinea } = useOnline()
 
 onMounted(cargar)
 
@@ -39,9 +41,13 @@ async function borrar(id) {
   <main class="vista">
     <h1>Gestión de tareas</h1>
 
+    <p v-if="!enLinea" class="offline" role="status">
+      Sin conexión: mostrando la última lista guardada. Crear, editar y eliminar están deshabilitados.
+    </p>
+
     <TareaForm
       :tarea="tareaEditando"
-      :guardando="guardando"
+      :guardando="guardando || !enLinea"
       @guardar="guardar"
       @cancelar="tareaEditando = null"
     />
@@ -68,7 +74,7 @@ async function borrar(id) {
         <li v-for="t in tareas" :key="t._id">
           <TareaCard
             :tarea="t"
-            :deshabilitado="guardando"
+            :deshabilitado="guardando || !enLinea"
             @editar="editar"
             @eliminar="borrar"
           />
@@ -101,5 +107,13 @@ h2 {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
   gap: 1rem;
+}
+.offline {
+  margin: 0;
+  padding: 0.75rem 1rem;
+  border: 1px solid #9a6700;
+  border-radius: 8px;
+  background: #fff8c5;
+  color: #4d2d00;
 }
 </style>
