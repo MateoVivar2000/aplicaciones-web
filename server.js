@@ -4,6 +4,7 @@ const http = require('http');
 const { Server } = require('socket.io');
 const cors = require('cors');
 const path = require('path');
+const fs = require('fs');
 
 const app = express();
 const server = http.createServer(app);
@@ -11,6 +12,9 @@ const io = new Server(server, { cors: { origin: '*' } });
 
 app.use(cors());
 app.use(express.json());
+
+// Asegura que exista la carpeta de adjuntos (no se sube a git)
+fs.mkdirSync(path.join(__dirname, 'uploads'), { recursive: true });
 app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
 
 app.use((req, res, next) => {
@@ -18,7 +22,10 @@ app.use((req, res, next) => {
     next();
 });
 
-mongoose.connect('mongodb://127.0.0.1:27017/gestion_tareas')
+// En la nube usa la variable de entorno; en tu PC, la base local
+const MONGODB_URI = process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/gestion_tareas';
+
+mongoose.connect(MONGODB_URI)
     .then(() => console.log('✅ MongoDB conectada'))
     .catch(err => console.error('❌ Error BD:', err));
 
@@ -26,11 +33,10 @@ io.on('connection', (socket) => {
     console.log('⚡ Cliente WebSocket conectado');
 });
 
-// Importar rutas (las crearemos en el próximo paso)
 const tareasRoutes = require('./routes/tareas');
 app.use('/api/tareas', tareasRoutes);
 
-const PORT = 3000;
+const PORT = process.env.PORT || 3000;
 server.listen(PORT, () => {
     console.log(`🚀 Servidor en http://localhost:${PORT}`);
 });
