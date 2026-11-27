@@ -2,14 +2,13 @@
 # Los secretos (MONGODB_URI) se marcan sync: false y se cargan en el panel de Render.
 services:
   - type: web
-    name: aplweb-u4-api
+    name: UNIDAD_2-1
     runtime: node
     plan: free
-    region: oregon
+    region: ohio
     branch: main
-    rootDir: backend
-    buildCommand: npm ci --omit=dev
-    startCommand: npm start
+    buildCommand: cd backend && npm ci --omit=dev
+    startCommand: cd backend && npm start
     healthCheckPath: /health
     autoDeploy: true
     envVars:

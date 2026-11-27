@@ -62,14 +62,14 @@ jobs:
     needs: [backend, frontend]
     if: github.ref == 'refs/heads/main' && github.event_name == 'push'
     runs-on: ubuntu-latest
+    env:
+      HOOK: ${{ secrets.RENDER_DEPLOY_HOOK }}
     steps:
       - name: Disparar deploy
-        env:
-          HOOK: ${{ secrets.RENDER_DEPLOY_HOOK }}
-        run: |
-          if [ -z "$HOOK" ]; then echo "Sin RENDER_DEPLOY_HOOK: se omite"; exit 0; fi
-          curl -fsS -X POST "$HOOK"
+        if: env.HOOK != ''
+        run: curl -fsS -X POST "$HOOK"
       - name: Verificar health check
+        if: env.HOOK != ''
         run: |
           for i in $(seq 1 30); do
             sleep 20
@@ -78,3 +78,6 @@ jobs:
             [ "$code" = "200" ] && exit 0
           done
           echo "El health check no respondió 200" && exit 1
+      - name: Sin deploy hook
+        if: env.HOOK == ''
+        run: echo "RENDER_DEPLOY_HOOK no configurado; Render usa Auto-Deploy"
