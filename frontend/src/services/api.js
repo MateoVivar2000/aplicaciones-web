@@ -1,4 +1,5 @@
-const BASE_URL = import.meta.env.VITE_API_URL
+// La URL de la API viene de la variable de entorno VITE_API_URL (Vercel / .env)
+const BASE_URL = (import.meta.env.VITE_API_URL || '').replace(/\/+$/, '')
 
 export class ApiError extends Error {
   constructor(message, status) {

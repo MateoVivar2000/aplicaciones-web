@@ -1,0 +1,25 @@
+# Blueprint de Render: deja la configuración del servicio versionada en el repo.
+# Los secretos (MONGODB_URI) se marcan sync: false y se cargan en el panel de Render.
+services:
+  - type: web
+    name: aplweb-u4-api
+    runtime: node
+    plan: free
+    region: oregon
+    branch: main
+    rootDir: backend
+    buildCommand: npm ci --omit=dev
+    startCommand: npm start
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: 22
+      - key: MONGODB_URI
+        sync: false
+      - key: CORS_ORIGINS
+        sync: false
+      - key: RATE_LIMIT_PER_MIN
+        value: 300

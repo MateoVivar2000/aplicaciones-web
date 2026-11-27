@@ -1,21 +1,34 @@
 {
   "name": "tareawebu2",
-  "version": "1.0.0",
-  "description": "",
+  "version": "1.1.0",
+  "description": "API REST de tareas (Aplicaciones Web UPS) - Express + MongoDB",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "dev": "node --watch server.js",
+    "test": "node --test test/*.test.js",
+    "backup": "bash scripts/backup.sh",
+    "bench": "npx autocannon -c 20 -d 15"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
   "type": "commonjs",
   "dependencies": {
+    "compression": "^1.8.2",
     "cors": "^2.8.6",
     "express": "^5.3.0",
+    "express-rate-limit": "^8.7.5",
+    "helmet": "^8.3.0",
     "mongoose": "^9.11.4",
+    "morgan": "^1.12.1",
     "multer": "^2.5.0",
     "socket.io": "^4.8.4"
+  },
+  "devDependencies": {
+    "supertest": "^7.3.2"
+  },
+  "engines": {
+    "node": ">=22"
   }
 }

@@ -1,0 +1,80 @@
+name: CI/CD AplWeb U4
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# URL pública de la API: Settings > Secrets and variables > Actions > Variables > API_URL
+env:
+  API_URL: ${{ vars.API_URL || 'https://unidad-2-1-m3ru.onrender.com' }}
+
+jobs:
+  backend:
+    name: API (pruebas)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    services:
+      mongo:
+        image: mongo:7
+        ports: ['27017:27017']
+    env:
+      MONGODB_URI_TEST: mongodb://localhost:27017/tareas_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - run: npm ci
+      - run: npm audit --omit=dev --audit-level=high
+      - run: npm test
+
+  frontend:
+    name: Front-end (lint, pruebas, build)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    env:
+      VITE_API_URL: ${{ vars.API_URL || 'https://unidad-2-1-m3ru.onrender.com' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run lint:ci
+      - run: npm run test:unit -- --run
+      - run: npm run build
+      - name: Tamaño del build
+        run: du -sh dist && ls -l dist/assets
+
+  # Despliega la API solo si TODO pasó. Requiere el secreto RENDER_DEPLOY_HOOK
+  # y Auto-Deploy desactivado en Render. Vercel despliega el front por su cuenta.
+  deploy-api:
+    name: Deploy API en Render
+    needs: [backend, frontend]
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Disparar deploy
+        env:
+          HOOK: ${{ secrets.RENDER_DEPLOY_HOOK }}
+        run: |
+          if [ -z "$HOOK" ]; then echo "Sin RENDER_DEPLOY_HOOK: se omite"; exit 0; fi
+          curl -fsS -X POST "$HOOK"
+      - name: Verificar health check
+        run: |
+          for i in $(seq 1 30); do
+            sleep 20
+            code=$(curl -s -o /dev/null -w '%{http_code}' "$API_URL/health" || true)
+            echo "intento $i -> $code"
+            [ "$code" = "200" ] && exit 0
+          done
+          echo "El health check no respondió 200" && exit 1
